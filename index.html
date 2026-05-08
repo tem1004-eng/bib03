@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>개혁개정 성경 - Modern Reader</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <style>
+        :root {
+            --primary-color: #2d3436;
+            --accent-color: #0984e3;
+            --bg-overlay: rgba(255, 255, 255, 0.92);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: var(--primary-color);
+            line-height: 1.8;
+            min-height: 100vh;
+        }
+
+        /* 상단 네비게이션 */
+        header {
+            position: sticky;
+            top: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            padding: 1rem 2rem;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            letter-spacing: -0.5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        select {
+            padding: 8px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.1);
+            background: white;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        select:focus { border-color: var(--accent-color); }
+
+        /* 메인 컨텐츠 */
+        main {
+            max-width: 850px;
+            margin: 40px auto;
+            background: var(--bg-overlay);
+            padding: 60px 50px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            min-height: 80vh;
+        }
+
+        .bible-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .bible-header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: #1e272e;
+        }
+
+        .bible-header p {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        /* 성경 구절 스타일 */
+        .verse-item {
+            display: flex;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 15px;
+            transition: 0.2s;
+        }
+
+        .verse-item:hover {
+            background: rgba(9, 132, 227, 0.05);
+        }
+
+        .verse-num {
+            min-width: 40px;
+            font-weight: 700;
+            color: var(--accent-color);
+            font-size: 0.95rem;
+            padding-top: 4px;
+        }
+
+        .verse-text {
+            font-size: 1.25rem;
+            font-weight: 400;
+            word-break: keep-all;
+        }
+
+        /* 반응형 */
+        @media (max-width: 600px) {
+            header { flex-direction: column; gap: 15px; padding: 15px; }
+            main { margin: 20px 15px; padding: 30px 20px; border-radius: 20px; }
+            .bible-header h1 { font-size: 1.8rem; }
+            .verse-text { font-size: 1.15rem; }
+        }
+
+        #loader {
+            text-align: center;
+            padding: 100px 0;
+            font-size: 1.2rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">개혁개정 성경</div>
+        <div class="controls">
+            <select id="book-select"><option>불러오는 중...</option></select>
+            <select id="chapter-select" disabled><option>장</option></select>
+        </div>
+    </header>
+
+    <main>
+        <div id="loader">성경 데이터를 준비하고 있습니다...</div>
+        <div id="content" style="display:none">
+            <div class="bible-header">
+                <h1 id="display-title">창세기 1장</h1>
+                <p>개혁개정판 (NKRV)</p>
+            </div>
+            <div id="verses"></div>
+        </div>
+    </main>
+
+    <script>
+        const bookNames = [
+            "창세기", "출애굽기", "레위기", "민수기", "신명기", "여호수아", "사사기", "룻기", "사무엘상", "사무엘하", 
+            "열왕기상", "열왕기하", "역대상", "역대하", "에스라", "느헤미야", "에스더", "욥기", "시편", "잠언", 
+            "전도서", "아가", "이사야", "예레미야", "예레미야 애가", "에스겔", "다니엘", "호세아", "요엘", "아모스", 
+            "오바댜", "요나", "미가", "나훔", "하박국", "스바냐", "학개", "스가랴", "말라기", "마태복음", "마가복음", 
+            "누가복음", "요한복음", "사도행전", "로마서", "고린도전서", "고린도후서", "갈라디아서", "에베소서", "빌립보서", 
+            "골로새서", "데살로니가전서", "데살로니가후서", "디모데전서", "디모데후서", "디도서", "빌레몬서", "히브리서", 
+            "야고보서", "베드로전서", "베드로후서", "요한일서", "요한이서", "요한삼서", "유다서", "요한계시록"
+        ];
+
+        let bibleData = [];
+
+        async function init() {
+            try {
+                const res = await fetch('pb.json');
+                const json = await res.json();
+                // 데이터 구조가 { "v": [...] } 형태인 경우와 직접 배열인 경우 모두 대응
+                bibleData = Array.isArray(json) ? json : (json.v || json.verses || []);
+                
+                setupBookSelect();
+                document.getElementById('loader').style.display = 'none';
+            } catch (e) {
+                document.getElementById('loader').textContent = "데이터를 불러오지 못했습니다. pb.json 파일을 확인해주세요.";
+            }
+        }
+
+        function setupBookSelect() {
+            const select = document.getElementById('book-select');
+            select.innerHTML = '<option value="">성경 선택</option>';
+            
+            // 데이터에 있는 책 번호(b) 추출
+            const availableBooks = [...new Set(bibleData.map(d => d.b))].sort((a,b) => a-b);
+            
+            availableBooks.forEach(bNum => {
+                const opt = document.createElement('option');
+                opt.value = bNum;
+                opt.textContent = bookNames[bNum - 1] || `Book ${bNum}`;
+                select.appendChild(opt);
+            });
+        }
+
+        document.getElementById('book-select').onchange = function(e) {
+            const bNum = parseInt(e.target.value);
+            const chapSelect = document.getElementById('chapter-select');
+            chapSelect.innerHTML = '<option value="">장 선택</option>';
+            
+            if(!bNum) { chapSelect.disabled = true; return; }
+
+            const chapters = [...new Set(bibleData.filter(d => d.b === bNum).map(d => d.c))].sort((a,b) => a-b);
+            chapters.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = `${c}장`;
+                chapSelect.appendChild(opt);
+            });
+            chapSelect.disabled = false;
+        };
+
+        document.getElementById('chapter-select').onchange = function(e) {
+            const bNum = parseInt(document.getElementById('book-select').value);
+            const cNum = parseInt(e.target.value);
+            if(!bNum || !cNum) return;
+
+            const verses = bibleData.filter(d => d.b === bNum && d.c === cNum).sort((a,b) => a.v - b.v);
+            
+            document.getElementById('display-title').textContent = `${bookNames[bNum-1]} ${cNum}장`;
+            const container = document.getElementById('verses');
+            container.innerHTML = '';
+            
+            verses.forEach(v => {
+                const div = document.createElement('div');
+                div.className = 'verse-item';
+                div.innerHTML = `<div class="verse-num">${v.v}</div><div class="verse-text">${v.t}</div>`;
+                container.appendChild(div);
+            });
+
+            document.getElementById('content').style.display = 'block';
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        };
+
+        init();
+    </script>
+</body>
+</html>
